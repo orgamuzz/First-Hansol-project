@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쉐도잉 연습실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 차분한 연습 도구, 매일 켜 두는 앱
+   IDEA: 카세트 어학기의 A-B 반복 버튼 + 단어장 + 복습 달력
+   PICTURE: 영상이 주인공, 아래에 반복 테이프 막대와 지금 문장
+   COLOUR/TYPE: 종이색 바탕, 먹색 글자, 코랄 강조, 청록 보조 / IBM Plex Sans KR
+   LAYOUT: 넓은 화면은 왼쪽 영상+조작+분석, 오른쪽 탭. 좁은 화면은 영상만 위에 고정 */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f3ec,#15181a);--card:light-dark(#fffdf8,#1e2225);--ink:light-dark(#1b1d1f,#ece8df);
+--mute:light-dark(#6b6a66,#a19f97);--line:light-dark(#e4ded2,#2e3337);--acc:#e8492b;--acc2:light-dark(#1f6f6a,#4fb3a9);
+--hl:light-dark(#fff0d6,#3a3020);--good:light-dark(#1f7a3d,#5cc985);--hard:light-dark(#a86400,#e6a23c);--bad:light-dark(#c0392b,#ff7a6b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:0 14px}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px;font-size:16px}
+a{color:var(--acc2)}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px max(3vw,14px);border-bottom:1px solid var(--line)}
+header h1{font-size:20px;margin:0 12px 0 0;white-space:nowrap}
+header form{display:flex;gap:8px;flex:1 1 420px}
+header input{flex:1}
+.due-pill{background:var(--acc);color:#fff;border-radius:99px;padding:2px 10px;font-size:14px;font-weight:700;border:0;min-height:32px}
+main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;padding:18px max(3vw,14px);max-width:1500px;margin:auto}
+.left{position:sticky;top:10px;align-self:start;max-height:calc(100vh - 20px);overflow:auto}
+.vid{position:relative;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden}
+.vid>div,.vid iframe{position:absolute;inset:0;width:100%;height:100%}
+.empty{display:grid;place-items:center;color:#bbb;text-align:center;padding:20px;font-size:15px}
+.cue{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.72);color:#fff;text-align:center;font-size:20px;font-weight:700;padding:12px;display:none;z-index:2;pointer-events:none}
+.cur{margin:12px 0 4px;font-size:clamp(18px,2.2vw,24px);font-weight:500;min-height:1.5em;line-height:1.35}
+.tape{position:relative;height:12px;background:var(--line);border-radius:6px;margin:10px 0;cursor:pointer}
+.tape i{position:absolute;top:0;bottom:0;background:var(--acc2);opacity:.4;border-radius:6px}
+.tape b{position:absolute;top:-4px;width:3px;height:20px;background:var(--acc);border-radius:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.row label{font-size:14px;color:var(--mute)}
+.speed button{min-width:54px;padding:0 8px}
+.time{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;white-space:nowrap}
+.status{font-size:15px;color:var(--acc);font-weight:700;min-height:1.4em}
+.rate{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin:8px 0}
+.rate button{font-weight:700}
+.rate .g{color:var(--good);border-color:var(--good)}.rate .h{color:var(--hard);border-color:var(--hard)}.rate .b{color:var(--bad);border-color:var(--bad)}
+.rate.ask{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+details.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 12px;margin:10px 0}
+details.box>summary{cursor:pointer;font-weight:700;padding:8px 0;min-height:36px}
+.ana h4{margin:12px 0 4px;font-size:14px;color:var(--acc2)}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;padding:6px 0;border-top:1px dashed var(--line)}
+.it b{font-weight:700}.it small{display:block;color:var(--mute);font-size:14px}
+.it button{min-height:36px;min-width:36px;padding:0 8px;font-size:14px}
+.it button.saved{color:var(--acc);border-color:var(--acc)}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{padding:0 12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.list{max-height:calc(100vh - 250px);overflow:auto}
+.ln{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 8px;border-radius:10px;cursor:pointer}
+.ln:hover{background:var(--bg)}
+.ln.now{background:var(--hl)}
+.ln .t{font-variant-numeric:tabular-nums;color:var(--acc2);font-size:14px;padding-top:2px;white-space:nowrap}
+.x{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.x button{min-height:36px;min-width:36px;padding:0 8px;font-size:14px}
+.x button.saved{color:var(--acc);border-color:var(--acc)}
+.ln small,.meta{display:block;color:var(--mute);font-size:13px}
+.ln textarea,.ln input{width:100%;min-height:40px;margin-top:6px;font-size:14px}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;margin-right:6px;border:1px solid currentColor;white-space:nowrap}
+.b-new{color:var(--acc2)}.b-learning{color:var(--hard)}.b-mastered{color:var(--good)}.b-again{color:var(--bad)}
+textarea.paste{width:100%;min-height:170px}
+input[type=file]{max-width:100%;font-size:14px}
+.help{color:var(--mute);font-size:14px}
+.help ol{padding-left:20px;margin:6px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mute)}
+.day{border-top:1px solid var(--line);padding:6px 0}
+.day summary{cursor:pointer;padding:8px 0;font-weight:500}
+.hide-text .ln .s,.hide-text .cur{filter:blur(6px)}
+.hide-text .ln:hover .s{filter:none}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px}
+@media(max-width:900px){
+ main{display:flex;flex-direction:column;gap:12px}
+ .left{display:contents}
+ .vid{position:sticky;top:0;z-index:5;border-radius:0;margin:0 calc(-1 * max(3vw,14px))}
+ .list{max-height:none}
+}
+@media(max-width:600px){.cur{font-size:17px}header h1{font-size:18px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>쉐도잉 연습실</h1>
+  <form id="urlForm">
+    <input id="url" type="url" placeholder="유튜브 링크를 붙여 넣으세요" aria-label="유튜브 링크" required>
+    <button class="pri" type="submit">열기</button>
+  </form>
+  <select id="recent" aria-label="최근 영상"><option value="">최근 영상</option></select>
+  <button class="due-pill" id="duePill" hidden></button>
+</header>
+
+<main>
+<section class="left" id="left">
+  <div class="vid"><div id="player"><div class="empty">위에 유튜브 링크를 붙여 넣으면 여기서 재생돼요</div></div><div class="cue" id="cue"></div></div>
+  <div>
+  <div class="cur" id="cur"></div>
+  <div class="tape" id="tape" title="눌러서 이동"><i id="seg"></i><b id="head"></b></div>
+  <div class="row">
+    <button id="prev" title="이전 문장 (←)">◀ 이전</button>
+    <button id="play" class="pri" title="재생/일시정지 (Space)">▶ 재생</button>
+    <button id="next" title="다음 문장 (→)">다음 ▶</button>
+    <button id="loop" title="구간 반복 (R)">반복 끔</button>
+    <button id="star" title="이 문장 저장 (S)">☆ 저장</button>
+    <span class="time" id="time">0:00</span>
+  </div>
+  <div class="status" id="status" aria-live="polite"></div>
+  <div class="rate" id="rate" hidden>
+    <span id="rateInfo" class="meta"></span>
+    <button class="g" data-r="good" title="1">완벽해요</button>
+    <button class="h" data-r="hard" title="2">헷갈려요</button>
+    <button class="b" data-r="again" title="3">다시 할래요</button>
+  </div>
+
+  <details class="box" id="anaBox" open>
+    <summary>문장 분석: 소리 · 표현 · 문법 · 단어</summary>
+    <div class="ana" id="ana"><p class="help">문장을 고르면 여기에 정리돼요.</p></div>
+  </details>
+
+  <details class="box" id="setBox">
+    <summary>연습 설정</summary>
+    <div class="row speed" id="speed"><label>속도</label></div>
+    <div class="row">
+      <label for="reps">반복</label>
+      <select id="reps"><option value="0">무한</option><option>2</option><option selected>3</option><option>5</option><option>10</option></select>
+      <label for="gap">따라 말할 시간</label>
+      <select id="gap"><option value="0">없음</option><option value="1" selected>문장 길이만큼</option><option value="1.5">1.5배</option><option value="2">2배</option></select>
+    </div>
+    <div class="row"><label><input type="checkbox" id="auto" checked> 반복이 끝나면 다음 문장으로</label></div>
+    <div class="row">
+      <button id="setA" title="A 지점 ([)">A 지점</button>
+      <button id="setB" title="B 지점 (])">B 지점</button>
+      <span class="time" id="ab">구간: 없음</span>
+      <button id="back">−2초</button>
+      <button id="fwd">+2초</button>
+    </div>
+    <div class="row">
+      <button id="rec">● 내 목소리 녹음</button>
+      <audio id="myVoice" controls hidden></audio>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="blur"> 자막 가리기 (듣고 따라 하기)</label>
+      <label><input type="checkbox" id="overlay"> 영상 위에 자막</label>
+    </div>
+    <p class="help">단축키: <kbd>Space</kbd> 재생 · <kbd>←</kbd><kbd>→</kbd> 문장 이동 · <kbd>R</kbd> 반복 · <kbd>S</kbd> 저장 · <kbd>,</kbd><kbd>.</kbd> 속도 · <kbd>[</kbd><kbd>]</kbd> A/B · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 평가</p>
+  </details>
+  </div>
+</section>
+
+<section>
+  <div class="tabs" role="tablist">
+    <button data-tab="T" class="on">자막</button>
+    <button data-tab="R">오늘 복습 <span id="cR"></span></button>
+    <button data-tab="S">저장 문장 <span id="cS"></span></button>
+    <button data-tab="E">표현장 <span id="cE"></span></button>
+    <button data-tab="L">학습 기록</button>
+  </div>
+
+  <div class="panel" id="paneT">
+    <div id="pasteBox">
+      <div class="help">
+        <b>자막 넣는 방법</b>
+        <ol>
+          <li>유튜브에서 영상 설명란 맨 아래 <b>「스크립트 표시」</b>를 누르세요.</li>
+          <li>오른쪽에 뜬 스크립트를 처음부터 끝까지 드래그해서 복사하세요 (시간 포함).</li>
+          <li>아래 칸에 붙여 넣고 <b>자막 만들기</b>를 누르세요. .srt / .vtt / .txt 파일도 돼요.</li>
+        </ol>
+      </div>
+      <textarea class="paste" id="paste" placeholder="0:00&#10;Hello everyone&#10;0:03&#10;welcome back to my channel"></textarea>
+      <div class="row">
+        <button class="pri" id="build">자막 만들기</button>
+        <input type="file" id="file" accept=".srt,.vtt,.txt" aria-label="자막 파일">
+      </div>
+      <div class="row">
+        <label for="chunk">자막이 없으면</label>
+        <select id="chunk"><option>4</option><option selected>6</option><option>8</option><option>10</option></select>
+        <label>초 단위로</label>
+        <button id="autoSeg">자동으로 구간 나누기</button>
+      </div>
+    </div>
+    <div class="row" id="tools" hidden>
+      <label for="merge">짧은 줄 합치기</label>
+      <select id="merge"><option value="0">안 함</option><option value="3">3초</option><option value="5">5초</option><option value="8">8초</option></select>
+      <button id="editT">자막 다시 넣기</button>
+    </div>
+    <div class="list" id="lines"></div>
+  </div>
+
+  <div class="panel" id="paneR" hidden>
+    <div id="revHead"></div>
+    <div class="row"><button class="pri" id="revStart">복습 시작</button></div>
+    <div class="list" id="review"></div>
+  </div>
+
+  <div class="panel" id="paneS" hidden>
+    <div class="row">
+      <input id="q" type="search" placeholder="저장한 문장 검색" style="flex:1" aria-label="검색">
+      <select id="fS" aria-label="상태"><option value="">전체</option><option value="new">새 문장</option><option value="learning">익히는 중</option><option value="mastered">완벽</option></select>
+      <button id="playAll">연속 연습</button>
+    </div>
+    <div class="list" id="saved"></div>
+  </div>
+
+  <div class="panel" id="paneE" hidden>
+    <div class="row">
+      <input id="qE" type="search" placeholder="표현 검색" style="flex:1" aria-label="표현 검색">
+      <select id="fE" aria-label="종류"><option value="">전체</option><option>표현</option><option>문법</option><option>단어</option><option>소리</option></select>
+    </div>
+    <div class="list" id="exprs"></div>
+  </div>
+
+  <div class="panel" id="paneL" hidden>
+    <div class="stats" id="stats"></div>
+    <div id="days"></div>
+    <div class="row">
+      <button id="exp">백업 파일 받기</button>
+      <label>백업 불러오기 <input type="file" id="imp" accept=".json"></label>
+    </div>
+    <p class="help">기록은 이 브라우저에만 저장돼요. 다른 기기로 옮기거나 지우기 전에는 백업 파일을 받아 두세요.</p>
+  </div>
+</section>
+</main>
+
+<script src="analyze.js"></script>
+<script src="app.js"></script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
